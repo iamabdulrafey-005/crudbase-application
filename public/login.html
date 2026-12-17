@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login - Student Records Management System</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+        crossorigin="anonymous"
+    >
+    <!-- Bootstrap Icons -->
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+        rel="stylesheet"
+    >
+</head>
+<body class="bg-light min-vh-100 d-flex align-items-center justify-content-center py-4">
+
+    <main class="container">
+        <div class="row justify-content-center">
+            <div class="col-12 col-sm-10 col-md-7 col-lg-5 col-xl-4">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-primary text-white text-center py-4 border-0">
+                        <div class="bg-white bg-opacity-25 rounded-3 d-inline-flex align-items-center justify-content-center p-3 fs-3 lh-1 mb-2">
+                            <i class="bi bi-mortarboard-fill"></i>
+                        </div>
+                        <h1 class="h5 fw-bold mb-1">Student Records Management System</h1>
+                        <p class="small mb-0 opacity-75">Academic Directory &amp; Admin Portal</p>
+                    </div>
+
+                    <div class="card-body p-4">
+                        <h2 class="h6 text-uppercase text-muted fw-semibold mb-3">Administrator Sign In</h2>
+
+                        <div id="loginAlert" class="alert alert-danger d-none align-items-center gap-2" role="alert">
+                            <i class="bi bi-exclamation-triangle-fill flex-shrink-0"></i>
+                            <span id="loginAlertText"></span>
+                        </div>
+
+                        <form id="loginForm" class="needs-validation" novalidate>
+                            <div class="mb-3">
+                                <label for="identifier" class="form-label fw-medium">Username or Email</label>
+                                <div class="input-group has-validation">
+                                    <span class="input-group-text bg-light">
+                                        <i class="bi bi-person-fill text-muted"></i>
+                                    </span>
+                                    <input
+                                        type="text"
+                                        class="form-control"
+                                        id="identifier"
+                                        name="identifier"
+                                        placeholder="24l-0043@qu.edu.pk or admin"
+                                        autocomplete="username"
+                                        required
+                                    >
+                                    <div class="invalid-feedback">
+                                        Please enter your admin username or email.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mb-4">
+                                <label for="password" class="form-label fw-medium">Password</label>
+                                <div class="input-group has-validation">
+                                    <span class="input-group-text bg-light">
+                                        <i class="bi bi-lock-fill text-muted"></i>
+                                    </span>
+                                    <input
+                                        type="password"
+                                        class="form-control"
+                                        id="password"
+                                        name="password"
+                                        placeholder="Enter password"
+                                        autocomplete="current-password"
+                                        required
+                                    >
+                                    <button
+                                        type="button"
+                                        id="togglePassword"
+                                        class="btn btn-outline-secondary"
+                                        aria-label="Show password"
+                                    >
+                                        <i id="togglePasswordIcon" class="bi bi-eye"></i>
+                                    </button>
+                                    <div class="invalid-feedback">
+                                        Please enter your password.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button
+                                type="submit"
+                                id="btnLoginSubmit"
+                                class="btn btn-primary w-100 fw-semibold py-2 d-inline-flex align-items-center justify-content-center gap-2"
+                            >
+                                <span id="loginSpinner" class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                                <i id="loginIcon" class="bi bi-box-arrow-in-right"></i>
+                                <span>Sign In to Dashboard</span>
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="card-footer bg-white border-top text-center py-3">
+                        <small class="text-muted">
+                            Sign in with <code>24l-0043@qu.edu.pk</code> or <code>admin</code>
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- jQuery 3.7.x CDN -->
+    <script
+        src="https://code.jquery.com/jquery-3.7.1.min.js"
+        integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo="
+        crossorigin="anonymous"
+    ></script>
+    <!-- Bootstrap 5 JS Bundle -->
+    <script
+        src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+        crossorigin="anonymous"
+    ></script>
+    <script>
+        $(function () {
+            'use strict';
+
+            // Redirect straight to dashboard if already signed in
+            $.ajax({
+                url: '/api/auth?action=me',
+                method: 'GET',
+                dataType: 'json',
+            }).done(function (res) {
+                if (res && res.success) {
+                    window.location.replace('/dashboard.html');
+                }
+            });
+
+            $('#togglePassword').on('click', function () {
+                const $pwd = $('#password');
+                const $icon = $('#togglePasswordIcon');
+                const isHidden = $pwd.attr('type') === 'password';
+                $pwd.attr('type', isHidden ? 'text' : 'password');
+                $icon.toggleClass('bi-eye', !isHidden).toggleClass('bi-eye-slash', isHidden);
+                $(this).attr('aria-label', isHidden ? 'Hide password' : 'Show password');
+            });
+
+            $('#loginForm').on('submit', function (event) {
+                event.preventDefault();
+
+                const $alert = $('#loginAlert');
+                const $alertText = $('#loginAlertText');
+                $alert.removeClass('d-flex').addClass('d-none');
+                $alertText.text('');
+
+                const $idInput = $('#identifier');
+                $idInput.val($.trim($idInput.val()));
+
+                const formEl = this;
+                if (!formEl.checkValidity()) {
+                    $(formEl).addClass('was-validated');
+                    return;
+                }
+
+                const $btn = $('#btnLoginSubmit');
+                const $spinner = $('#loginSpinner');
+                const $icon = $('#loginIcon');
+                $btn.prop('disabled', true);
+                $spinner.removeClass('d-none');
+                $icon.addClass('d-none');
+
+                $.ajax({
+                    url: '/api/auth?action=login',
+                    method: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        identifier: $idInput.val(),
+                        password: $('#password').val(),
+                    }),
+                    dataType: 'json',
+                })
+                    .done(function (res) {
+                        if (res && res.success) {
+                            window.location.replace('/dashboard.html');
+                            return;
+                        }
+                        $alertText.text((res && res.message) || 'Invalid username/email or password.');
+                        $alert.removeClass('d-none').addClass('d-flex');
+                    })
+                    .fail(function (xhr) {
+                        const msg =
+                            (xhr && xhr.responseJSON && xhr.responseJSON.message) ||
+                            'Unable to sign in. Please verify your credentials and Neon database connection.';
+                        $alertText.text(msg);
+                        $alert.removeClass('d-none').addClass('d-flex');
+                    })
+                    .always(function () {
+                        $btn.prop('disabled', false);
+                        $spinner.addClass('d-none');
+                        $icon.removeClass('d-none');
+                    });
+            });
+        });
+    </script>
+</body>
+</html>

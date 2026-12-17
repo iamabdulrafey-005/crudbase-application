@@ -1,0 +1,12 @@
+{
+  "name": "crudbase-application",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Session-protected Student Records Management System for Vercel + Neon Postgres",
+  "scripts": {
+    "build": "echo Static output in public/ and serverless functions in api/"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  }
+}
