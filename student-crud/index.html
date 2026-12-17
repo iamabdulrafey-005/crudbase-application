@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Records Management System</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+        crossorigin="anonymous"
+    >
+    <!-- Bootstrap Icons -->
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+        rel="stylesheet"
+    >
+    <!-- DataTables 2.x Bootstrap 5 Integration CSS -->
+    <link
+        href="https://cdn.datatables.net/2.1.8/css/dataTables.bootstrap5.min.css"
+        rel="stylesheet"
+    >
+</head>
+<body class="bg-light min-vh-100 d-flex flex-column">
+
+    <!-- Top Header Bar -->
+    <header class="bg-white border-bottom shadow-sm">
+        <div class="container-fluid container-xxl py-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="bg-primary text-white rounded-3 p-2 fs-4 lh-1">
+                    <i class="bi bi-mortarboard-fill"></i>
+                </div>
+                <div>
+                    <h1 class="h5 fw-bold mb-0 text-dark">Student Records Management System</h1>
+                    <p class="small text-muted mb-0">Academic Directory &amp; CRUD Portal</p>
+                </div>
+            </div>
+
+            <button
+                type="button"
+                id="btnHeaderAdd"
+                class="btn btn-primary fw-semibold d-inline-flex align-items-center gap-1"
+            >
+                <i class="bi bi-plus-lg"></i>
+                <span>Add New Student</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container-fluid container-xxl py-4 flex-grow-1">
+
+        <!-- Summary KPI Cards -->
+        <section class="row g-3 mb-4" aria-label="Student Summary Metrics">
+            <div class="col-12 col-md-4">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body d-flex align-items-center justify-content-between py-3">
+                        <div>
+                            <p class="text-muted text-uppercase small fw-semibold mb-1">Total Students</p>
+                            <h2 id="kpiTotalStudents" class="h3 fw-bold mb-0">0</h2>
+                        </div>
+                        <div class="bg-primary bg-opacity-10 text-primary rounded-3 p-3 fs-4 lh-1">
+                            <i class="bi bi-people-fill"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-4">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body d-flex align-items-center justify-content-between py-3">
+                        <div>
+                            <p class="text-muted text-uppercase small fw-semibold mb-1">Average GPA</p>
+                            <h2 id="kpiAvgCgpa" class="h3 fw-bold mb-0">0.00</h2>
+                        </div>
+                        <div class="bg-success bg-opacity-10 text-success rounded-3 p-3 fs-4 lh-1">
+                            <i class="bi bi-award-fill"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-4">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body d-flex align-items-center justify-content-between py-3">
+                        <div>
+                            <p class="text-muted text-uppercase small fw-semibold mb-1">Active Departments</p>
+                            <h2 id="kpiActiveDepts" class="h3 fw-bold mb-0">0</h2>
+                        </div>
+                        <div class="bg-info bg-opacity-10 text-info rounded-3 p-3 fs-4 lh-1">
+                            <i class="bi bi-building-fill"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Student Directory DataTable Card -->
+        <section class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <h2 class="h5 fw-bold mb-0">Student Directory</h2>
+                    <p class="small text-muted mb-0">Manage academic records with inline editing.</p>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <button
+                        type="button"
+                        id="btnRefreshTable"
+                        class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1"
+                    >
+                        <i class="bi bi-arrow-clockwise"></i>
+                        <span>Refresh</span>
+                    </button>
+                    <button
+                        type="button"
+                        id="btnAddNewStudent"
+                        class="btn btn-primary btn-sm fw-semibold d-inline-flex align-items-center gap-1"
+                    >
+                        <i class="bi bi-plus-lg"></i>
+                        <span>Add New Student</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="card-body">
+                <!-- Inline Validation / Database Error Banner -->
+                <div id="tableAlert" class="alert alert-danger d-none align-items-center justify-content-between gap-2 mb-3" role="alert">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-exclamation-triangle-fill flex-shrink-0"></i>
+                        <span id="tableAlertText"></span>
+                    </div>
+                    <button type="button" id="btnCloseTableAlert" class="btn-close" aria-label="Close"></button>
+                </div>
+
+                <div class="table-responsive">
+                    <table id="studentsTable" class="table table-hover align-middle w-100">
+                        <thead class="table-light text-uppercase small">
+                            <tr>
+                                <th scope="col" class="text-nowrap">Student ID</th>
+                                <th scope="col" class="text-nowrap">Full Name</th>
+                                <th scope="col" class="text-nowrap">Email Address</th>
+                                <th scope="col" class="text-nowrap">Phone Number</th>
+                                <th scope="col" class="text-nowrap">Date of Birth</th>
+                                <th scope="col" class="text-nowrap">Gender</th>
+                                <th scope="col" class="text-nowrap">Department</th>
+                                <th scope="col" class="text-nowrap">Semester</th>
+                                <th scope="col" class="text-nowrap">GPA</th>
+                                <th scope="col" class="text-nowrap">Enrollment Status</th>
+                                <th scope="col" class="text-end text-nowrap">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Delete Confirmation Modal -->
+    <div
+        class="modal fade"
+        id="deleteModal"
+        tabindex="-1"
+        aria-labelledby="deleteModalLabel"
+        aria-hidden="true"
+    >
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-danger text-white">
+                    <h3 class="modal-title h5 fw-semibold d-flex align-items-center gap-2" id="deleteModalLabel">
+                        <i class="bi bi-exclamation-octagon-fill"></i>
+                        <span>Confirm Permanent Delete</span>
+                    </h3>
+                    <button
+                        type="button"
+                        class="btn-close btn-close-white"
+                        data-bs-dismiss="modal"
+                        aria-label="Close"
+                    ></button>
+                </div>
+
+                <div class="modal-body">
+                    <div id="deleteModalAlert" class="alert alert-danger d-none align-items-center gap-2" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill flex-shrink-0"></i>
+                        <span id="deleteModalAlertText"></span>
+                    </div>
+
+                    <p class="mb-2">Are you sure you want to permanently delete this student record?</p>
+                    <div class="bg-light border rounded p-3">
+                        <div class="fw-semibold" id="deleteStudentName"></div>
+                        <div class="small text-muted">
+                            Student ID: <span id="deleteStudentRoll" class="fw-medium"></span>
+                        </div>
+                    </div>
+                    <p class="text-danger small mt-2 mb-0">
+                        This action cannot be undone and will remove the record from MySQL.
+                    </p>
+                </div>
+
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+                    <button type="button" id="btnConfirmDelete" class="btn btn-danger d-inline-flex align-items-center gap-2">
+                        <span id="deleteSpinner" class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                        <span>Delete Student</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom-Right Toast Notification -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div
+            id="appToast"
+            class="toast align-items-center text-bg-success border-0"
+            role="alert"
+            aria-live="assertive"
+            aria-atomic="true"
+        >
+            <div class="d-flex">
+                <div class="toast-body d-flex align-items-center gap-2">
+                    <i id="appToastIcon" class="bi bi-check-circle-fill"></i>
+                    <span id="appToastMessage">Action completed.</span>
+                </div>
+                <button
+                    type="button"
+                    class="btn-close btn-close-white me-2 m-auto"
+                    data-bs-dismiss="toast"
+                    aria-label="Close"
+                ></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- jQuery 3.7.x CDN (Offline fallback: replace src with a local path such as "js/jquery-3.7.1.min.js") -->
+    <script
+        src="https://code.jquery.com/jquery-3.7.1.min.js"
+        integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo="
+        crossorigin="anonymous"
+    ></script>
+    <!-- Bootstrap 5 JS Bundle (includes Popper) -->
+    <script
+        src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+        crossorigin="anonymous"
+    ></script>
+    <!-- DataTables 2.x Core & Bootstrap 5 Integration JS -->
+    <script src="https://cdn.datatables.net/2.1.8/js/dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/2.1.8/js/dataTables.bootstrap5.min.js"></script>
+    <!-- Application Logic -->
+    <script src="app.js?v=2"></script>
+</body>
+</html>
