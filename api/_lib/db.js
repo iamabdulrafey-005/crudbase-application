@@ -101,34 +101,30 @@ function getPool() {
 }
 
 async function seedAdmins(client) {
-    const defaultAdmins = [
-        {
-            username: 'admin',
-            email: 'admin@example.edu',
-            fullName: 'System Administrator',
-            password: 'Admin@12345',
-        },
-        {
-            username: '24l-0043',
-            email: '24l-0043@qu.edu.pk',
-            fullName: 'Admin (24l-0043)',
-            password: 'websitemaker',
-        },
-    ];
+    // Remove legacy default admin if present so only the user's admin account remains
+    await client.query('DELETE FROM admins WHERE username = $1 AND email = $2', [
+        'admin',
+        'admin@example.edu',
+    ]);
 
-    for (const account of defaultAdmins) {
-        const existing = await client.query(
-            'SELECT id FROM admins WHERE username = $1 OR email = $2 LIMIT 1',
-            [account.username, account.email]
+    const userAdmin = {
+        username: '24l-0043',
+        email: '24l-0043@qu.edu.pk',
+        fullName: 'Admin (24l-0043)',
+        password: 'websitemaker',
+    };
+
+    const existing = await client.query(
+        'SELECT id FROM admins WHERE username = $1 OR email = $2 LIMIT 1',
+        [userAdmin.username, userAdmin.email]
+    );
+    if (existing.rows.length === 0) {
+        await client.query(
+            `INSERT INTO admins (username, email, full_name, password_hash)
+             VALUES ($1, $2, $3, $4)
+             ON CONFLICT DO NOTHING`,
+            [userAdmin.username, userAdmin.email, userAdmin.fullName, hashPassword(userAdmin.password)]
         );
-        if (existing.rows.length === 0) {
-            await client.query(
-                `INSERT INTO admins (username, email, full_name, password_hash)
-                 VALUES ($1, $2, $3, $4)
-                 ON CONFLICT DO NOTHING`,
-                [account.username, account.email, account.fullName, hashPassword(account.password)]
-            );
-        }
     }
 }
 
