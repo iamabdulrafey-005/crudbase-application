@@ -4,26 +4,33 @@ $(function () {
     const AUTH_URL = '/api/auth';
     const STUDENTS_API_URL = '/api/students';
 
+    const GENDERS = ['Male', 'Female', 'Other'];
+    const DEPARTMENTS = [
+        'Computer Science',
+        'Software Engineering',
+        'Information Technology',
+        'Data Science',
+        'Cyber Security',
+        'Business Administration',
+    ];
+    const SEMESTERS = ['1', '2', '3', '4', '5', '6', '7', '8'];
+
     let csrfToken = '';
     let studentsTable = null;
     let pendingDeleteId = null;
 
-    const studentModalEl = document.getElementById('studentModal');
     const deleteModalEl = document.getElementById('deleteModal');
     const toastEl = document.getElementById('appToast');
 
-    const studentModal = new bootstrap.Modal(studentModalEl);
     const deleteModal = new bootstrap.Modal(deleteModalEl);
     const appToast = new bootstrap.Toast(toastEl, { delay: 4000 });
 
-    const $studentForm = $('#studentForm');
-    const $modalAlert = $('#modalFormAlert');
-    const $modalAlertText = $('#modalFormAlertText');
+    const $tableAlert = $('#tableAlert');
+    const $tableAlertText = $('#tableAlertText');
     const $deleteModalAlert = $('#deleteModalAlert');
     const $deleteModalAlertText = $('#deleteModalAlertText');
 
     const todayIso = new Date().toISOString().split('T')[0];
-    $('#dob').attr('max', todayIso);
 
     $(document).ajaxError(function (_event, jqXHR) {
         if (jqXHR && jqXHR.status === 401) {
@@ -83,15 +90,19 @@ $(function () {
         appToast.show();
     }
 
-    function showModalAlert($alertBox, $alertText, message) {
-        $alertText.text(message);
-        $alertBox.removeClass('d-none').addClass('d-flex');
+    function showBannerAlert($box, $textEl, message) {
+        $textEl.text(message);
+        $box.removeClass('d-none').addClass('d-flex');
     }
 
-    function hideModalAlert($alertBox, $alertText) {
-        $alertText.text('');
-        $alertBox.removeClass('d-flex').addClass('d-none');
+    function hideBannerAlert($box, $textEl) {
+        $textEl.text('');
+        $box.removeClass('d-flex').addClass('d-none');
     }
+
+    $('#btnCloseTableAlert').on('click', function () {
+        hideBannerAlert($tableAlert, $tableAlertText);
+    });
 
     function setButtonLoading($btn, $spinner, isLoading) {
         $btn.prop('disabled', isLoading);
@@ -152,6 +163,59 @@ $(function () {
         return `<span class="badge ${badgeClass}">${escapeHtml(formatted)}</span>`;
     }
 
+    function buildSelectOptions(items, selectedValue, placeholder) {
+        let html = `<option value="">${escapeHtml(placeholder)}</option>`;
+        items.forEach(function (item) {
+            const selectedAttr = String(selectedValue) === String(item) ? ' selected' : '';
+            html += `<option value="${escapeHtml(item)}"${selectedAttr}>${escapeHtml(item)}</option>`;
+        });
+        return html;
+    }
+
+    /**
+     * Build inline editable <td> cells matching the exact 11 columns of #studentsTable.
+     */
+    function buildInlineRowCells(studentData) {
+        const s = studentData || {
+            roll_no: '',
+            full_name: '',
+            email: '',
+            phone: '',
+            gender: '',
+            dob: '',
+            department: '',
+            semester: '',
+            cgpa: '',
+            city: '',
+        };
+
+        const formattedCgpa = s.cgpa !== '' && s.cgpa !== null && s.cgpa !== undefined
+            ? Number(s.cgpa).toFixed(2)
+            : '';
+
+        return [
+            `<td><input type="text" name="roll_no" class="form-control form-control-sm" size="11" maxlength="20" placeholder="CS-2025-001" value="${escapeHtml(s.roll_no)}" required></td>`,
+            `<td><input type="text" name="full_name" class="form-control form-control-sm" size="18" maxlength="100" placeholder="Full Name" value="${escapeHtml(s.full_name)}" required></td>`,
+            `<td><input type="email" name="email" class="form-control form-control-sm" size="22" maxlength="120" placeholder="student@qu.edu.pk" value="${escapeHtml(s.email)}" required></td>`,
+            `<td><input type="tel" name="phone" class="form-control form-control-sm" size="15" maxlength="25" placeholder="+92-300-1000137" value="${escapeHtml(s.phone)}" required></td>`,
+            `<td><select name="gender" class="form-select form-select-sm w-auto" required>${buildSelectOptions(GENDERS, s.gender, 'Select...')}</select></td>`,
+            `<td><input type="date" name="dob" class="form-control form-control-sm" min="1900-01-01" max="${todayIso}" value="${escapeHtml(s.dob)}" required></td>`,
+            `<td><select name="department" class="form-select form-select-sm w-auto" required>${buildSelectOptions(DEPARTMENTS, s.department, 'Select...')}</select></td>`,
+            `<td><select name="semester" class="form-select form-select-sm w-auto" required>${buildSelectOptions(SEMESTERS, s.semester, 'Select...')}</select></td>`,
+            `<td><input type="number" name="cgpa" class="form-control form-control-sm" min="0" max="4" step="0.01" placeholder="0.00" value="${escapeHtml(formattedCgpa)}" required></td>`,
+            `<td><input type="text" name="city" class="form-control form-control-sm" size="12" maxlength="60" placeholder="Lahore" value="${escapeHtml(s.city)}" required></td>`,
+            `<td class="text-end text-nowrap">
+                <div class="d-inline-flex gap-1">
+                    <button type="button" class="btn btn-success btn-sm d-inline-flex align-items-center gap-1 btn-inline-save">
+                        <span class="spinner-border spinner-border-sm d-none inline-save-spinner" role="status" aria-hidden="true"></span>
+                        <span>Save</span>
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm btn-inline-cancel">Cancel</button>
+                </div>
+            </td>`,
+        ].join('');
+    }
+
     function initDashboardTable() {
         studentsTable = new DataTable('#studentsTable', {
             ajax: {
@@ -189,7 +253,7 @@ $(function () {
                         const safeId = Number(row.id) || 0;
                         return (
                             '<div class="d-inline-flex gap-1">' +
-                                `<button type="button" class="btn btn-outline-primary btn-sm btn-edit-student" data-id="${safeId}" title="Edit student" aria-label="Edit student">` +
+                                `<button type="button" class="btn btn-outline-primary btn-sm btn-edit-student" data-id="${safeId}" title="Edit student inline" aria-label="Edit student">` +
                                     '<i class="bi bi-pencil-square"></i>' +
                                 '</button>' +
                                 `<button type="button" class="btn btn-outline-danger btn-sm btn-delete-student" data-id="${safeId}" title="Delete student" aria-label="Delete student">` +
@@ -206,7 +270,7 @@ $(function () {
             language: {
                 search: 'Search:',
                 searchPlaceholder: 'Filter records...',
-                emptyTable: 'No student records found. Click "Add Student" to create one.',
+                emptyTable: 'No student records found. Click "+ Add New Student" to add one directly in the table.',
                 zeroRecords: 'No matching students found.',
             },
         });
@@ -216,22 +280,51 @@ $(function () {
         });
     }
 
-    function openCreateModal() {
-        $studentForm[0].reset();
-        $studentForm.removeClass('was-validated');
-        $('#studentId').val('');
-        hideModalAlert($modalAlert, $modalAlertText);
-
-        $('#studentModalLabel i')
-            .removeClass('bi-pencil-square')
-            .addClass('bi-person-plus-fill');
-        $('#studentModalTitleText').text('Add Student');
-        $('#saveBtnLabel').text('Save Student');
-
-        studentModal.show();
+    function cancelInlineEdit($tr) {
+        const originalRow = $tr.data('originalRow');
+        $tr.removeAttr('data-editing-id').removeClass('table-warning');
+        $tr.removeData('originalRow');
+        if (originalRow && studentsTable) {
+            studentsTable.row($tr).data(originalRow).draw(false);
+        } else if (studentsTable) {
+            studentsTable.ajax.reload(null, false);
+        }
     }
 
-    $('#btnNavbarAdd, #btnTableAdd').on('click', openCreateModal);
+    function removeInlineCreateRow() {
+        const $createRow = $('#inlineCreateRow');
+        if ($createRow.length) {
+            $createRow.remove();
+            $('#studentsTable tbody td.dt-empty').closest('tr').removeClass('d-none');
+        }
+    }
+
+    function openInlineCreateRow() {
+        hideBannerAlert($tableAlert, $tableAlertText);
+
+        const $existingEdit = $('#studentsTable tbody tr[data-editing-id]');
+        if ($existingEdit.length) {
+            cancelInlineEdit($existingEdit);
+        }
+
+        const $existingCreate = $('#inlineCreateRow');
+        if ($existingCreate.length) {
+            $existingCreate.find('input[name="roll_no"]').trigger('focus');
+            return;
+        }
+
+        $('#studentsTable tbody td.dt-empty').closest('tr').addClass('d-none');
+
+        const $newRow = $('<tr>', {
+            id: 'inlineCreateRow',
+            class: 'table-warning',
+        }).html(buildInlineRowCells(null));
+
+        $('#studentsTable tbody').prepend($newRow);
+        $newRow.find('input[name="roll_no"]').trigger('focus');
+    }
+
+    $('#btnNavbarAdd, #btnTableAdd').on('click', openInlineCreateRow);
 
     $('#btnRefreshTable').on('click', function () {
         if (!studentsTable) {
@@ -239,6 +332,7 @@ $(function () {
         }
         const $btn = $(this);
         $btn.prop('disabled', true);
+        hideBannerAlert($tableAlert, $tableAlertText);
         studentsTable.ajax.reload(function () {
             $btn.prop('disabled', false);
             showToast('Student directory refreshed.', 'success');
@@ -261,14 +355,117 @@ $(function () {
         });
     });
 
+    function collectAndValidateInlineRow($tr) {
+        const $rollNo = $tr.find('input[name="roll_no"]');
+        const $fullName = $tr.find('input[name="full_name"]');
+        const $email = $tr.find('input[name="email"]');
+        const $phone = $tr.find('input[name="phone"]');
+        const $gender = $tr.find('select[name="gender"]');
+        const $dob = $tr.find('input[name="dob"]');
+        const $department = $tr.find('select[name="department"]');
+        const $semester = $tr.find('select[name="semester"]');
+        const $cgpa = $tr.find('input[name="cgpa"]');
+        const $city = $tr.find('input[name="city"]');
+
+        [$rollNo, $fullName, $email, $phone, $gender, $dob, $department, $semester, $cgpa, $city].forEach(function ($el) {
+            $el.removeClass('is-invalid is-valid');
+        });
+
+        const rollNo = $.trim($rollNo.val());
+        const fullName = $.trim($fullName.val());
+        const email = $.trim($email.val());
+        const phone = $.trim($phone.val());
+        const gender = $.trim($gender.val());
+        const dob = $.trim($dob.val());
+        const department = $.trim($department.val());
+        const semester = $.trim($semester.val());
+        const cgpa = $.trim($cgpa.val());
+        const city = $.trim($city.val());
+
+        $rollNo.val(rollNo);
+        $fullName.val(fullName);
+        $email.val(email);
+        $phone.val(phone);
+        $city.val(city);
+
+        let firstError = null;
+        function markInvalid($el, message) {
+            $el.addClass('is-invalid');
+            if (!firstError) {
+                firstError = { $el, message };
+            }
+        }
+
+        if (!rollNo || rollNo.length > 20 || !/^[A-Za-z0-9\-_/]{1,20}$/.test(rollNo)) {
+            markInvalid($rollNo, 'Roll Number is required (1-20 letters, numbers, -, _, or /).');
+        }
+        if (fullName.length < 2 || fullName.length > 100) {
+            markInvalid($fullName, 'Full Name must be between 2 and 100 characters.');
+        }
+        if (!email || email.length > 120 || !$email[0].checkValidity()) {
+            markInvalid($email, 'Please enter a valid Email Address.');
+        }
+        if (phone.length < 7 || phone.length > 25 || !/^[0-9+\-\s().]{7,25}$/.test(phone)) {
+            markInvalid($phone, 'Phone Number must be 7-25 valid characters.');
+        }
+        if (GENDERS.indexOf(gender) === -1) {
+            markInvalid($gender, 'Please select a Gender.');
+        }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dob) || dob < '1900-01-01' || dob > todayIso) {
+            markInvalid($dob, 'Please enter a valid Date of Birth (not in the future).');
+        }
+        if (DEPARTMENTS.indexOf(department) === -1) {
+            markInvalid($department, 'Please select a Department.');
+        }
+        if (SEMESTERS.indexOf(semester) === -1) {
+            markInvalid($semester, 'Please select a Semester (1-8).');
+        }
+        const numericCgpa = Number(cgpa);
+        if (cgpa === '' || !/^\d+(\.\d{1,2})?$/.test(cgpa) || Number.isNaN(numericCgpa) || numericCgpa < 0 || numericCgpa > 4) {
+            markInvalid($cgpa, 'CGPA must be between 0.00 and 4.00 (up to 2 decimal places).');
+        }
+        if (city.length < 2 || city.length > 60) {
+            markInvalid($city, 'City must be between 2 and 60 characters.');
+        }
+
+        if (firstError) {
+            showBannerAlert($tableAlert, $tableAlertText, firstError.message);
+            firstError.$el.trigger('focus');
+            return null;
+        }
+
+        return {
+            roll_no: rollNo,
+            full_name: fullName,
+            email: email,
+            phone: phone,
+            gender: gender,
+            dob: dob,
+            department: department,
+            semester: semester,
+            cgpa: numericCgpa.toFixed(2),
+            city: city,
+        };
+    }
+
     $('#studentsTable tbody').on('click', '.btn-edit-student', function () {
         const $editBtn = $(this);
+        const $tr = $editBtn.closest('tr');
         const studentId = Number($editBtn.data('id'));
         if (!studentId) {
             showToast('Invalid student ID selected.', 'danger');
             return;
         }
 
+        hideBannerAlert($tableAlert, $tableAlertText);
+        removeInlineCreateRow();
+
+        const $existingEdit = $('#studentsTable tbody tr[data-editing-id]');
+        if ($existingEdit.length && $existingEdit[0] !== $tr[0]) {
+            cancelInlineEdit($existingEdit);
+        }
+
+        const originalRow = studentsTable.row($tr).data();
         $editBtn.prop('disabled', true);
 
         $.ajax({
@@ -283,33 +480,14 @@ $(function () {
                     return;
                 }
 
-                const s = res.data;
-                $studentForm[0].reset();
-                $studentForm.removeClass('was-validated');
-                hideModalAlert($modalAlert, $modalAlertText);
-
-                $('#studentId').val(s.id);
-                $('#rollNo').val(s.roll_no);
-                $('#fullName').val(s.full_name);
-                $('#email').val(s.email);
-                $('#phone').val(s.phone);
-                $('#gender').val(s.gender);
-                $('#dob').val(s.dob);
-                $('#department').val(s.department);
-                $('#semester').val(String(s.semester));
-                $('#cgpa').val(Number(s.cgpa).toFixed(2));
-                $('#city').val(s.city);
-
-                $('#studentModalLabel i')
-                    .removeClass('bi-person-plus-fill')
-                    .addClass('bi-pencil-square');
-                $('#studentModalTitleText').text('Edit Student');
-                $('#saveBtnLabel').text('Update Student');
-
-                studentModal.show();
+                $tr.data('originalRow', originalRow || res.data);
+                $tr.attr('data-editing-id', String(res.data.id)).addClass('table-warning');
+                $tr.html(buildInlineRowCells(res.data));
+                $tr.find('input[name="full_name"]').trigger('focus');
             })
             .fail(function (xhr) {
                 const msg = extractErrorMessage(xhr, 'Unable to fetch student details.');
+                showBannerAlert($tableAlert, $tableAlertText, msg);
                 showToast(msg, 'danger');
             })
             .always(function () {
@@ -317,45 +495,41 @@ $(function () {
             });
     });
 
-    $studentForm.on('submit', function (event) {
-        event.preventDefault();
-        hideModalAlert($modalAlert, $modalAlertText);
+    $('#studentsTable tbody').on('click', '.btn-inline-cancel', function () {
+        const $tr = $(this).closest('tr');
+        hideBannerAlert($tableAlert, $tableAlertText);
 
-        ['#rollNo', '#fullName', '#email', '#phone', '#city'].forEach(function (selector) {
-            const $input = $(selector);
-            $input.val($.trim($input.val()));
-        });
-
-        const formEl = $studentForm[0];
-        if (!formEl.checkValidity()) {
-            $studentForm.addClass('was-validated');
+        if ($tr.attr('id') === 'inlineCreateRow') {
+            removeInlineCreateRow();
             return;
         }
 
-        const studentId = $.trim($('#studentId').val());
-        const isEdit = studentId !== '';
-        const action = isEdit ? 'update' : 'create';
+        cancelInlineEdit($tr);
+    });
 
-        const payload = {
-            roll_no: $('#rollNo').val(),
-            full_name: $('#fullName').val(),
-            email: $('#email').val(),
-            phone: $('#phone').val(),
-            gender: $('#gender').val(),
-            dob: $('#dob').val(),
-            department: $('#department').val(),
-            semester: $('#semester').val(),
-            cgpa: $('#cgpa').val(),
-            city: $('#city').val(),
-        };
+    $('#studentsTable tbody').on('click', '.btn-inline-save', function () {
+        const $saveBtn = $(this);
+        const $tr = $saveBtn.closest('tr');
+        const $cancelBtn = $tr.find('.btn-inline-cancel');
+        const $spinner = $saveBtn.find('.inline-save-spinner');
 
-        if (isEdit) {
-            payload.id = studentId;
+        hideBannerAlert($tableAlert, $tableAlertText);
+
+        const payload = collectAndValidateInlineRow($tr);
+        if (!payload) {
+            return;
         }
 
-        const $saveBtn = $('#btnSaveStudent');
-        const $saveSpinner = $('#saveSpinner');
-        setButtonLoading($saveBtn, $saveSpinner, true);
+        const editingId = $tr.attr('data-editing-id');
+        const isEdit = Boolean(editingId);
+        const action = isEdit ? 'update' : 'create';
+        if (isEdit) {
+            payload.id = editingId;
+        }
+
+        $saveBtn.prop('disabled', true);
+        $cancelBtn.prop('disabled', true);
+        $spinner.removeClass('d-none');
 
         $.ajax({
             url: `${STUDENTS_API_URL}?action=${action}`,
@@ -367,15 +541,13 @@ $(function () {
         })
             .done(function (res) {
                 if (!res || !res.success) {
-                    showModalAlert(
-                        $modalAlert,
-                        $modalAlertText,
-                        (res && res.message) || 'Could not save student record.'
-                    );
+                    const msg = (res && res.message) || 'Could not save student record.';
+                    showBannerAlert($tableAlert, $tableAlertText, msg);
+                    showToast(msg, 'danger');
                     return;
                 }
 
-                studentModal.hide();
+                hideBannerAlert($tableAlert, $tableAlertText);
                 studentsTable.ajax.reload(null, false);
                 showToast(
                     res.message || (isEdit ? 'Student updated successfully.' : 'Student created successfully.'),
@@ -384,11 +556,29 @@ $(function () {
             })
             .fail(function (xhr) {
                 const msg = extractErrorMessage(xhr, 'Failed to save student record.');
-                showModalAlert($modalAlert, $modalAlertText, msg);
+                if (msg.toLowerCase().indexOf('roll number') !== -1) {
+                    $tr.find('input[name="roll_no"]').addClass('is-invalid').trigger('focus');
+                } else if (msg.toLowerCase().indexOf('email') !== -1) {
+                    $tr.find('input[name="email"]').addClass('is-invalid').trigger('focus');
+                }
+                showBannerAlert($tableAlert, $tableAlertText, msg);
+                showToast(msg, 'danger');
             })
             .always(function () {
-                setButtonLoading($saveBtn, $saveSpinner, false);
+                $saveBtn.prop('disabled', false);
+                $cancelBtn.prop('disabled', false);
+                $spinner.addClass('d-none');
             });
+    });
+
+    $('#studentsTable tbody').on('keydown', '#inlineCreateRow input, tr[data-editing-id] input', function (event) {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            $(this).closest('tr').find('.btn-inline-save').trigger('click');
+        } else if (event.key === 'Escape') {
+            event.preventDefault();
+            $(this).closest('tr').find('.btn-inline-cancel').trigger('click');
+        }
     });
 
     $('#studentsTable tbody').on('click', '.btn-delete-student', function () {
@@ -404,7 +594,7 @@ $(function () {
         pendingDeleteId = Number(rowData.id);
         $('#deleteStudentName').text(rowData.full_name || '');
         $('#deleteStudentRoll').text(rowData.roll_no || '');
-        hideModalAlert($deleteModalAlert, $deleteModalAlertText);
+        hideBannerAlert($deleteModalAlert, $deleteModalAlertText);
 
         deleteModal.show();
     });
@@ -417,7 +607,7 @@ $(function () {
         const $deleteBtn = $(this);
         const $deleteSpinner = $('#deleteSpinner');
 
-        hideModalAlert($deleteModalAlert, $deleteModalAlertText);
+        hideBannerAlert($deleteModalAlert, $deleteModalAlertText);
         setButtonLoading($deleteBtn, $deleteSpinner, true);
 
         $.ajax({
@@ -430,7 +620,7 @@ $(function () {
         })
             .done(function (res) {
                 if (!res || !res.success) {
-                    showModalAlert(
+                    showBannerAlert(
                         $deleteModalAlert,
                         $deleteModalAlertText,
                         (res && res.message) || 'Failed to delete student.'
@@ -445,7 +635,7 @@ $(function () {
             })
             .fail(function (xhr) {
                 const msg = extractErrorMessage(xhr, 'Unable to delete the student record.');
-                showModalAlert($deleteModalAlert, $deleteModalAlertText, msg);
+                showBannerAlert($deleteModalAlert, $deleteModalAlertText, msg);
             })
             .always(function () {
                 setButtonLoading($deleteBtn, $deleteSpinner, false);
@@ -454,12 +644,7 @@ $(function () {
 
     deleteModalEl.addEventListener('hidden.bs.modal', function () {
         pendingDeleteId = null;
-        hideModalAlert($deleteModalAlert, $deleteModalAlertText);
-    });
-
-    studentModalEl.addEventListener('hidden.bs.modal', function () {
-        $studentForm.removeClass('was-validated');
-        hideModalAlert($modalAlert, $modalAlertText);
+        hideBannerAlert($deleteModalAlert, $deleteModalAlertText);
     });
 
     // Verify admin session first before revealing the dashboard
