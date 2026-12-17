@@ -12,9 +12,12 @@ let schemaPromise = null;
 function getDatabaseUrl() {
     const candidates = [
         process.env.DATABASE_URL,
+        process.env.DATABASE_URL_UNPOOLED,
         process.env.POSTGRES_URL,
+        process.env.POSTGRES_URL_NON_POOLING,
         process.env.POSTGRES_PRISMA_URL,
         process.env.STORAGE_DATABASE_URL,
+        process.env.STORAGE_DATABASE_URL_UNPOOLED,
         process.env.STORAGE_POSTGRES_URL,
         process.env.STORAGE_URL,
         process.env.NEON_DATABASE_URL,
@@ -27,12 +30,20 @@ function getDatabaseUrl() {
     }
 
     for (const key of Object.keys(process.env)) {
-        if (/^(DATABASE_URL|POSTGRES_URL|.*_(DATABASE_URL|POSTGRES_URL))$/i.test(key)) {
+        if (/^(DATABASE_URL|POSTGRES_URL|.*_(DATABASE_URL|DATABASE_URL_UNPOOLED|POSTGRES_URL|POSTGRES_URL_NON_POOLING))$/i.test(key)) {
             const val = process.env[key];
             if (typeof val === 'string' && val.trim() !== '') {
                 return val.trim();
             }
         }
+    }
+
+    const pgHost = process.env.PGHOST || process.env.STORAGE_PGHOST;
+    const pgUser = process.env.PGUSER || process.env.STORAGE_PGUSER;
+    const pgPass = process.env.PGPASSWORD || process.env.STORAGE_PGPASSWORD;
+    const pgDb = process.env.PGDATABASE || process.env.STORAGE_PGDATABASE;
+    if (pgHost && pgUser && pgPass && pgDb) {
+        return `postgresql://${encodeURIComponent(pgUser)}:${encodeURIComponent(pgPass)}@${pgHost}/${encodeURIComponent(pgDb)}?sslmode=require`;
     }
 
     return '';
@@ -69,8 +80,10 @@ function getPool() {
 
     const connectionString = getDatabaseUrl();
     if (!connectionString) {
+        const dbKeys = Object.keys(process.env).filter((k) => /(DATABASE|POSTGRES|NEON|PG|STORAGE)/i.test(k));
+        const keyInfo = dbKeys.length > 0 ? ` Found env keys: ${dbKeys.join(', ')}.` : ' No database env keys found on this deployment.';
         const err = new Error(
-            'Neon Postgres connection string missing. Connect your Neon database in Vercel Storage (DATABASE_URL / POSTGRES_URL) and redeploy.'
+            `Neon Postgres connection string missing.${keyInfo} Connect neon-orange-drum to Production in Vercel Storage and Redeploy.`
         );
         err.statusCode = 500;
         throw err;
